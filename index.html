@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MedScribe Live — Medical Voice to Text &amp; Clinical Note</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header Bar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="22 12 18 12 15 20 9 4 6 12 2 12"></polyline>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">MedScribe Live</span>
+          <span class="brand-subtitle" id="engineSubtitle">Browser Mic · en-IN</span>
+        </div>
+      </div>
+
+      <div class="topbar-center">
+        <div class="control-pill select-pill" title="Transcription language">
+          <svg class="icon-sm muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="2" y1="12" x2="22" y2="12"></line>
+            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+          </svg>
+          <select id="languageSelect" aria-label="Language">
+            <option value="en-IN" selected>English (India)</option>
+            <option value="en-US">English (US)</option>
+            <option value="en-GB">English (UK)</option>
+            <option value="en-AU">English (Australia)</option>
+            <option value="en-CA">English (Canada)</option>
+            <option value="en-NZ">English (New Zealand)</option>
+            <option value="multi">Multilingual (Auto)</option>
+            <option value="hi">Hindi (hi)</option>
+          </select>
+        </div>
+
+        <button class="topbar-btn active-outline" id="toggleNoteBtn" type="button" title="Show or hide Structured Clinical Note panel">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="16" y1="13" x2="8" y2="13"></line>
+            <line x1="16" y1="17" x2="8" y2="17"></line>
+          </svg>
+          <span>Clinical Note</span>
+        </button>
+
+        <button class="topbar-btn" id="openVocabBtn" type="button" title="Manage custom medical vocabulary">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+          </svg>
+          <span id="vocabBtnLabel">Vocabulary (9)</span>
+        </button>
+
+        <button class="topbar-btn" id="openSessionsBtn" type="button" title="View, search, open, or manage saved patient sessions">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+          </svg>
+          <span id="sessionsBtnLabel">Sessions (1)</span>
+        </button>
+
+        <div class="timer-pill" id="sessionTimer" title="Current consultation recording duration">00:00:00</div>
+
+        <div class="meter-pill" id="meterContainer" title="Live audio input level">
+          <div class="meter-group" id="micMeterGroup">
+            <span class="meter-tag mic-tag" id="micMeterTag">MIC</span>
+            <div class="meter-bars" id="micMeterBars" aria-label="Microphone level"></div>
+            <span class="meter-pct" id="micMeterPct">0%</span>
+          </div>
+          <div class="meter-divider hidden" id="meterDivider"></div>
+          <div class="meter-group hidden" id="sysMeterGroup">
+            <span class="meter-tag sys-tag">SYS</span>
+            <div class="meter-bars" id="sysMeterBars" aria-label="System audio level"></div>
+            <span class="meter-pct" id="sysMeterPct">0%</span>
+          </div>
+        </div>
+
+        <div class="status-pill status-idle" id="statusPill">
+          <span class="status-dot"></span>
+          <span id="statusText">Idle</span>
+        </div>
+
+        <button class="topbar-btn icon-only" id="openSettingsBtn" type="button" title="Audio &amp; transcription settings" aria-label="Settings">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+
+        <button class="topbar-btn icon-only" id="openHelpBtn" type="button" title="Simple setup &amp; usage guide" aria-label="Help guide">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+          </svg>
+        </button>
+
+        <button class="topbar-btn" id="themeToggleBtn" type="button" title="Switch light or dark theme">
+          <svg class="icon-sm" id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+          <span id="themeLabel">Dark</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Recording & Privacy Consent Notice -->
+    <section class="consent-banner" id="consentBanner" role="region" aria-label="Recording and Privacy Consent Notice">
+      <div class="consent-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+          <path d="M9 12l2 2 4-4"></path>
+        </svg>
+      </div>
+      <div class="consent-body">
+        <div class="consent-title">Recording &amp; Privacy Consent Notice</div>
+        <p class="consent-desc" id="consentDesc">
+          Your patient sessions and transcripts are <strong>autosaved locally in this browser</strong> (never sent to any MedScribe database). Speech is transcribed using your chosen engine (Chrome/Edge Speech Recognition or Deepgram). Please confirm you have patient/speaker consent before recording.
+        </p>
+      </div>
+      <button class="btn-primary consent-btn" id="consentAcceptBtn" type="button">I Understand &amp; Consent</button>
+    </section>
+
+    <!-- Patient Session & Audio Source Bar -->
+    <section class="patient-bar" aria-label="Current patient session">
+      <div class="patient-input-group">
+        <button class="btn-soft-teal" id="newPatientBarBtn" type="button" title="Save current patient and start a separate new patient session">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+            <circle cx="8.5" cy="7" r="4"></circle>
+            <line x1="20" y1="8" x2="20" y2="14"></line>
+            <line x1="23" y1="11" x2="17" y2="11"></line>
+          </svg>
+          <span>New Patient</span>
+        </button>
+
+        <label class="patient-label" for="patientNameInput">Patient Name</label>
+        <input
+          type="text"
+          id="patientNameInput"
+          class="patient-name-input"
+          placeholder="Enter patient name (used in saved sessions &amp; exports)"
+          autocomplete="off"
+        >
+      </div>
+
+      <div class="patient-meta-group">
+        <div class="session-date-chip" id="sessionDateChip" title="Consultation date and start time">
+          <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+          </svg>
+          <span id="sessionDateText">--</span>
+        </div>
+
+        <div class="source-segmented" role="group" aria-label="Audio input source">
+          <button type="button" class="seg-btn active" data-source="mic" title="Capture microphone input only">Mic</button>
+          <button type="button" class="seg-btn" data-source="system" title="Capture Windows system audio (Zoom, Teams, YouTube, calls)">System</button>
+          <button type="button" class="seg-btn" data-source="both" title="Capture both microphone and Windows system audio simultaneously">Mic + System</button>
+        </div>
+
+        <div class="autosave-chip" id="autosaveChip" title="Automatic local save status">
+          <span class="save-dot"></span>
+          <span id="autosaveText">Autosaved</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Two-Panel Workspace -->
+    <main class="workspace" id="workspace">
+      <!-- Left Panel: Live Transcript (strictly read-only) -->
+      <section class="card transcript-card" aria-label="Live Transcript Panel">
+        <div class="card-header">
+          <div class="card-title-group">
+            <h1 class="card-title">Live Transcript</h1>
+            <span class="word-count" id="wordCount">0 words</span>
+            <span class="readonly-pill" title="Transcript is locked against manual editing to preserve clinical record integrity">
+              <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+              </svg>
+              Read-only
+            </span>
+          </div>
+
+          <div class="card-controls">
+            <label class="checkbox-pill" title="Automatically capitalize sentences and add punctuation">
+              <input type="checkbox" id="autoPunctuateChk" checked>
+              <span>Auto-punctuate</span>
+            </label>
+            <label class="checkbox-pill" title="Apply medical term formatting and vocabulary boosting">
+              <input type="checkbox" id="medicalTermsChk" checked>
+              <span>Medical terms</span>
+            </label>
+            <button class="chip-btn" id="formatTextBtn" type="button" title="Clean up spacing, punctuation, and medical term capitalization">
+              <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3l1.9 5.8L20 10.7l-5.8 1.9L12.3 18l-1.9-5.8L4.6 10.3l5.8-1.9z"></path>
+              </svg>
+              <span>Format Text</span>
+            </button>
+            <button class="chip-btn chip-danger-hover" id="clearTranscriptBtn" type="button" title="Clear this patient's transcript">
+              <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                <path d="M10 11v6"></path>
+                <path d="M14 11v6"></path>
+                <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+              </svg>
+              <span>Clear</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Horizontal Auto-Scrolling Live Stream Bar -->
+        <div class="live-horizontal-bar" id="liveHorizontalBar" aria-label="Horizontal live transcript stream">
+          <div class="hbar-badge" id="hbarBadge">
+            <span class="hbar-dot"></span>
+            <span id="hbarLabel">LIVE</span>
+          </div>
+          <div class="hbar-scroller" id="hbarScroller" aria-readonly="true" tabindex="0">
+            <div class="hbar-track" id="hbarTrack">
+              <span class="hbar-placeholder">Live speech flows horizontally here as you speak — auto-scrolls automatically without moving the page…</span>
+            </div>
+          </div>
+          <button type="button" class="hbar-jump hidden" id="hbarJumpBtn" title="Jump back to latest spoken words">Latest →</button>
+        </div>
+
+        <!-- Sub-toolbar: view layout toggle & source legend -->
+        <div class="transcript-subbar">
+          <div class="view-toggle" role="group" aria-label="Transcript display layout">
+            <button type="button" class="view-btn active" data-view="paragraph" title="Clean continuous paragraph blocks">Paragraph</button>
+            <button type="button" class="view-btn" data-view="horizontal" title="Horizontally expanding single-line stream">Horizontal</button>
+            <button type="button" class="view-btn" data-view="timeline" title="Timestamped speaker rows">Timeline</button>
+          </div>
+
+          <div class="source-legend">
+            <span class="legend-item"><span class="source-dot mic"></span><span id="legendMicLabel">Microphone</span></span>
+            <span class="legend-item"><span class="source-dot sys"></span><span id="legendSysLabel">System Audio</span></span>
+          </div>
+
+          <div class="transcript-sub-actions">
+            <button type="button" class="mini-link-btn" id="openChunksBtn" title="Manage recorded audio chunks for long consultations">
+              <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polygon points="10 8 16 12 10 16 10 8"></polygon>
+              </svg>
+              <span id="chunksCountLabel">0 chunks</span>
+            </button>
+            <button type="button" class="mini-link-btn" id="copyTranscriptBtn" title="Copy read-only transcript text to clipboard">
+              <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              </svg>
+              <span>Copy</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Inline alert strip (e.g., if System Audio selected without Deepgram key) -->
+        <div class="inline-notice hidden" id="engineInlineNotice" role="status">
+          <div class="inline-notice-text" id="engineInlineNoticeText"></div>
+          <button type="button" class="inline-notice-btn" id="engineInlineNoticeBtn">Open Settings</button>
+        </div>
+
+        <!-- Main Uneditable Transcript Scroll Area -->
+        <div class="transcript-viewport" id="transcriptViewport" aria-readonly="true" tabindex="0">
+          <!-- Empty State -->
+          <div class="empty-state" id="transcriptEmptyState">
+            <div class="empty-pulse-circle" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="22 12 18 12 15 20 9 4 6 12 2 12"></polyline>
+              </svg>
+            </div>
+            <h2 class="empty-title">Ready for live dictation</h2>
+            <p class="empty-desc">
+              Click <strong>Start</strong> (or press <strong>F9</strong>) and speak naturally. Your transcript streams continuously as clean text — grey interim words settle into final text.
+            </p>
+            <div class="empty-hint-chip" id="emptySourceHint">Source: Microphone · Built-in Speech Engine (Free)</div>
+          </div>
+
+          <!-- Populated Read-Only Content -->
+          <div class="transcript-content hidden" id="transcriptContent"></div>
+        </div>
+
+        <!-- Jump to latest floating pill inside transcript panel -->
+        <button type="button" class="jump-latest-pill hidden" id="jumpLatestBtn">
+          <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+          <span>Jump to latest</span>
+        </button>
+
+        <div class="card-footer">
+          <span class="footer-note" id="transcriptFooterNote">Autosaved locally every 2s · Transcript is locked (read-only) · Audio chunking ready</span>
+          <span class="footer-badge" id="footerChunkStatus">No active recording</span>
+        </div>
+      </section>
+
+      <!-- Right Panel: Structured Clinical Note -->
+      <section class="card note-card" id="clinicalNotePanel" aria-label="Structured Clinical Note Panel">
+        <div class="card-header">
+          <div class="card-title-group">
+            <h2 class="card-title">Structured Clinical Note</h2>
+          </div>
+
+          <div class="card-controls">
+            <label class="template-label" for="templateSelect">Template</label>
+            <select id="templateSelect" class="template-select" aria-label="Clinical note template">
+              <option value="soap" selected>SOAP Note</option>
+              <option value="hp">H&amp;P Note</option>
+              <option value="progress">Follow-Up / Progress</option>
+              <option value="discharge">Discharge Summary</option>
+              <option value="referral">Referral Letter</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="macros-row">
+          <span class="macros-label">Macros:</span>
+          <button type="button" class="macro-btn" data-macro="vitals">+ Vitals</button>
+          <button type="button" class="macro-btn" data-macro="nkda">+ NKDA</button>
+          <button type="button" class="macro-btn" data-macro="ros_neg">+ ROS Neg</button>
+          <button type="button" class="macro-btn" data-macro="normal_exam">+ Normal Exam</button>
+          <button type="button" class="macro-btn" data-macro="followup_2wk">+ Follow-Up 2wk</button>
+        </div>
+
+        <div class="section-tabs" id="noteTabs" role="tablist" aria-label="Note sections"></div>
+
+        <p class="section-helper" id="noteSectionHelper">Chief complaint, HPI, onset/duration/severity, pertinent positives/negatives, ROS.</p>
+
+        <div class="note-editor-wrap">
+          <textarea
+            id="noteTextarea"
+            class="note-textarea"
+            placeholder='Click "Summarize to Note" to generate a concise Subjective summary, or type manually...'
+            spellcheck="true"
+          ></textarea>
+        </div>
+
+        <div class="note-actions-bar">
+          <div class="export-group">
+            <select id="exportScopeSelect" class="export-scope-select" aria-label="Export content" title="Choose what to include in downloaded files">
+              <option value="both" selected>Note + Transcript</option>
+              <option value="note">Note Only</option>
+              <option value="transcript">Transcript Only</option>
+            </select>
+            <button type="button" class="export-btn" id="exportTxtBtn" title="Download as plain text (.txt)">TXT</button>
+            <button type="button" class="export-btn" id="exportDocxBtn" title="Download as Microsoft Word document (.docx)">DOCX</button>
+            <button type="button" class="export-btn" id="exportPdfBtn" title="Download as PDF document (.pdf)">PDF</button>
+            <button type="button" class="export-btn icon-export" id="printNoteBtn" title="Open print preview / Save as PDF (best for Hindi &amp; regional scripts)" aria-label="Print">
+              <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="6 9 6 2 18 2 18 9"></polyline>
+                <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                <rect x="6" y="14" width="12" height="8"></rect>
+              </svg>
+            </button>
+          </div>
+
+          <div class="note-right-actions">
+            <button type="button" class="chip-btn" id="sendToTabBtn" title="Copy the current transcript into the active note section">
+              <span>→ Send Transcript → Tab</span>
+            </button>
+            <button type="button" class="btn-summarize" id="summarizeNoteBtn" title="Automatically organize transcript into structured clinical note sections">
+              <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3l1.9 5.8L20 10.7l-5.8 1.9L12.3 18l-1.9-5.8L4.6 10.3l5.8-1.9z"></path>
+              </svg>
+              <span>Summarize to Note</span>
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Floating Bottom-Right Control Dock (New Patient + Start + End) -->
+    <div class="control-dock" role="toolbar" aria-label="Recording controls">
+      <button type="button" class="dock-btn dock-new" id="dockNewPatientBtn" title="Save current patient and create a new independent patient session">
+        <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+          <circle cx="8.5" cy="7" r="4"></circle>
+          <line x1="20" y1="8" x2="20" y2="14"></line>
+          <line x1="23" y1="11" x2="17" y2="11"></line>
+        </svg>
+        <span>New Patient</span>
+      </button>
+
+      <div class="dock-sep"></div>
+
+      <button type="button" class="dock-btn dock-pause hidden" id="dockPauseBtn" title="Pause or resume recording">
+        <svg class="icon-sm" id="dockPauseIcon" viewBox="0 0 24 24" fill="currentColor">
+          <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+          <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+        </svg>
+        <span id="dockPauseLabel">Pause</span>
+      </button>
+
+      <button type="button" class="dock-btn dock-start" id="dockStartBtn" title="Start live recording and transcription (F9)">
+        <svg class="icon-sm" viewBox="0 0 24 24" fill="currentColor">
+          <polygon points="6 4 20 12 6 20 6 4"></polygon>
+        </svg>
+        <span id="dockStartLabel">Start</span>
+      </button>
+
+      <button type="button" class="dock-btn dock-end" id="dockEndBtn" disabled title="End recording and keep transcript &amp; note saved">
+        <svg class="icon-sm" viewBox="0 0 24 24" fill="currentColor">
+          <rect x="5" y="5" width="14" height="14" rx="2"></rect>
+        </svg>
+        <span>End</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Saved Sessions Slide-Over Drawer -->
+  <div class="drawer-backdrop hidden" id="sessionsBackdrop"></div>
+  <aside class="drawer hidden" id="sessionsDrawer" aria-label="Saved Patient Sessions">
+    <div class="drawer-header">
+      <div>
+        <h2 class="drawer-title">Saved Sessions</h2>
+        <p class="drawer-subtitle" id="sessionsSummaryText">0 patient sessions stored locally</p>
+      </div>
+      <button type="button" class="close-btn" id="closeSessionsBtn" aria-label="Close Saved Sessions">&times;</button>
+    </div>
+
+    <div class="drawer-toolbar">
+      <div class="search-wrap">
+        <svg class="icon-sm muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input type="text" id="sessionSearchInput" placeholder="Search patient name, date, or text…" autocomplete="off">
+      </div>
+      <button type="button" class="btn-primary btn-sm" id="drawerNewPatientBtn">+ New Patient</button>
+    </div>
+
+    <div class="sessions-list" id="sessionsList"></div>
+
+    <div class="drawer-footer">
+      <button type="button" class="chip-btn" id="backupAllBtn" title="Download all sessions and notes as a local backup file">Export Backup (.json)</button>
+      <label class="chip-btn file-label-btn" title="Restore sessions from a previously exported backup file">
+        Restore Backup
+        <input type="file" id="restoreBackupInput" accept=".json,application/json" hidden>
+      </label>
+    </div>
+  </aside>
+
+  <!-- Vocabulary Modal -->
+  <div class="modal-backdrop hidden" id="vocabModal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="vocabModalTitle">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="vocabModalTitle">Custom Medical Vocabulary</h2>
+          <p class="modal-subtitle">Boosts recognition for drug names, diagnoses, and clinic terms (sent as keyterms to Deepgram Nova-3 &amp; used by local casing).</p>
+        </div>
+        <button type="button" class="close-btn" data-close-modal="vocabModal" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="vocab-add-row">
+          <input type="text" id="vocabInput" placeholder="Add term (e.g. Pantoprazole, HbA1c, Metoprolol) — comma-separated ok">
+          <button type="button" class="btn-primary btn-sm" id="vocabAddBtn">Add Term</button>
+        </div>
+        <div class="vocab-chips" id="vocabChips"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="chip-btn" id="vocabResetBtn">Reset Defaults</button>
+        <button type="button" class="btn-primary btn-sm" data-close-modal="vocabModal">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-backdrop hidden" id="settingsModal">
+    <div class="modal modal-lg" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="settingsModalTitle">Audio, Speech Engine &amp; Auto-Save Settings</h2>
+          <p class="modal-subtitle">Configured locally in this browser — no technical installation required.</p>
+        </div>
+        <button type="button" class="close-btn" data-close-modal="settingsModal" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body settings-grid">
+        <div class="setting-card">
+          <h3 class="setting-heading">1. Live Speech-to-Text Engine</h3>
+          <div class="radio-cards">
+            <label class="radio-card">
+              <input type="radio" name="sttEngine" value="browser">
+              <div>
+                <strong>Built-in Browser Speech (Free · Instant)</strong>
+                <p>Works immediately in Chrome/Edge with no API key. Best for <strong>Microphone dictation</strong>. System Audio is still recorded safely in chunks so you never lose it.</p>
+              </div>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="sttEngine" value="deepgram">
+              <div>
+                <strong>Deepgram Live — nova-3-medical (Recommended for Mic + System)</strong>
+                <p>True live transcription for <strong>both Microphone and Windows System Audio simultaneously</strong>, medical vocabulary boosting, auto-punctuation, and long-call chunk streaming.</p>
+              </div>
+            </label>
+          </div>
+
+          <div class="field-group" id="deepgramKeyGroup">
+            <label for="deepgramKeyInput">Deepgram API Key <span class="label-hint">(stored only in this browser)</span></label>
+            <div class="input-with-btn">
+              <input type="password" id="deepgramKeyInput" placeholder="Paste your Deepgram API key here…" autocomplete="off">
+              <button type="button" class="chip-btn" id="toggleDgKeyBtn">Show</button>
+              <button type="button" class="chip-btn" id="testDgKeyBtn">Test</button>
+            </div>
+            <p class="field-help">
+              Get a free starter key at <strong>console.deepgram.com</strong> → Create API Key. Only use a personal API key on your own trusted PC.
+            </p>
+            <div id="dgTestStatus" class="test-status hidden"></div>
+          </div>
+
+          <div class="field-row-2">
+            <div class="field-group">
+              <label for="dgModelSelect">Deepgram Model</label>
+              <select id="dgModelSelect">
+                <option value="nova-3-medical">nova-3-medical (Best for clinics)</option>
+                <option value="nova-3">nova-3 (General + Multilingual)</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="micDeviceSelect">Microphone Device</label>
+              <select id="micDeviceSelect">
+                <option value="">System Default Microphone</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="setting-card">
+          <h3 class="setting-heading">2. Labels, Auto-Save &amp; Long Consultations</h3>
+          <div class="field-row-2">
+            <div class="field-group">
+              <label for="micLabelInput">Microphone Speaker Label</label>
+              <input type="text" id="micLabelInput" placeholder="Microphone">
+            </div>
+            <div class="field-group">
+              <label for="sysLabelInput">System Audio Speaker Label</label>
+              <input type="text" id="sysLabelInput" placeholder="System Audio">
+            </div>
+          </div>
+
+          <div class="field-row-2">
+            <div class="field-group">
+              <label for="autosaveIntervalSelect">Autosave Frequency</label>
+              <select id="autosaveIntervalSelect">
+                <option value="2000">Every 2 seconds (Recommended)</option>
+                <option value="5000">Every 5 seconds</option>
+                <option value="10000">Every 10 seconds</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="chunkDurationSelect">Audio Chunk Size (Long Calls)</label>
+              <select id="chunkDurationSelect">
+                <option value="15000">15 seconds per chunk</option>
+                <option value="30000">30 seconds per chunk (Recommended)</option>
+                <option value="60000">60 seconds per chunk</option>
+              </select>
+            </div>
+          </div>
+
+          <label class="toggle-line">
+            <input type="checkbox" id="recordAudioChunksChk" checked>
+            <span>Save safety audio chunks in browser storage during recording (for long consultation backup &amp; later transcription)</span>
+          </label>
+          <label class="toggle-line">
+            <input type="checkbox" id="autoShowSystemTipChk" checked>
+            <span>Show helpful reminder before sharing Windows system audio</span>
+          </label>
+        </div>
+
+        <div class="setting-card">
+          <h3 class="setting-heading">3. Clinical Note Summarization (Optional AI Upgrade)</h3>
+          <div class="field-row-2">
+            <div class="field-group">
+              <label for="summarizerModeSelect">Summarizer Engine</label>
+              <select id="summarizerModeSelect">
+                <option value="local">Built-in Offline Clinical Parser (Free · No key)</option>
+                <option value="gemini">Google Gemini API (Best quality)</option>
+                <option value="openai">OpenAI API (GPT-4o mini)</option>
+              </select>
+            </div>
+            <div class="field-group" id="aiKeyGroup">
+              <label for="aiApiKeyInput">AI API Key <span class="label-hint">(optional)</span></label>
+              <input type="password" id="aiApiKeyInput" placeholder="Leave blank for offline summarizer" autocomplete="off">
+            </div>
+          </div>
+          <p class="field-help">Without any API key, <strong>Summarize to Note</strong> automatically extracts symptoms, vitals, allergies, exam findings, diagnoses, medications, and follow-ups locally right on your PC.</p>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <span class="footer-note">Settings save automatically when you click Save.</span>
+        <div class="btn-row">
+          <button type="button" class="chip-btn" data-close-modal="settingsModal">Cancel</button>
+          <button type="button" class="btn-primary btn-sm" id="saveSettingsBtn">Save Settings</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Audio Chunks Manager Modal -->
+  <div class="modal-backdrop hidden" id="chunksModal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="chunksModalTitle">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="chunksModalTitle">Recorded Audio Chunks</h2>
+          <p class="modal-subtitle" id="chunksModalSubtitle">Safety chunks recorded during long consultations for this patient.</p>
+        </div>
+        <button type="button" class="close-btn" data-close-modal="chunksModal" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="chunksList" class="chunks-list"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="chip-btn chip-danger-hover" id="deleteSessionChunksBtn">Delete Audio Chunks</button>
+        <div class="btn-row">
+          <button type="button" class="chip-btn" id="transcribeChunksBtn" title="Transcribe un-transcribed saved chunks using Deepgram API">Transcribe Chunks (Deepgram)</button>
+          <button type="button" class="chip-btn" id="downloadMicAudioBtn">Download Mic (.webm)</button>
+          <button type="button" class="chip-btn" id="downloadSysAudioBtn">Download System (.webm)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Help / Non-Techie Quick Guide Modal -->
+  <div class="modal-backdrop hidden" id="helpModal">
+    <div class="modal modal-lg" role="dialog" aria-modal="true" aria-labelledby="helpModalTitle">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="helpModalTitle">Simple Step-by-Step Guide (No Tech Skills Needed)</h2>
+          <p class="modal-subtitle">Quick reference for using MedScribe Live on Windows with Chrome or Edge.</p>
+        </div>
+        <button type="button" class="close-btn" data-close-modal="helpModal" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body help-steps">
+        <div class="help-step">
+          <span class="step-num">1</span>
+          <div>
+            <strong>Enter Patient Name or click New Patient</strong>
+            <p>Each patient gets their own separate record so transcripts and clinical notes never mix. Click <strong>+ New Patient</strong> between consultations — the previous patient is automatically saved.</p>
+          </div>
+        </div>
+        <div class="help-step">
+          <span class="step-num">2</span>
+          <div>
+            <strong>Choose Audio Source: Mic, System, or Mic + System</strong>
+            <p><strong>Mic</strong> captures your voice. <strong>System</strong> captures sound playing on your Windows PC (Zoom, Teams, telehealth call, or video). <strong>Mic + System</strong> captures both simultaneously with separate labels.<br>
+            <em>Important tip for Windows System Audio:</em> When Chrome/Edge asks what to share, choose <strong>"Entire Screen"</strong> (or a tab) and turn ON the checkbox <strong>"Also share system audio"</strong> at the bottom, then click Share.</p>
+          </div>
+        </div>
+        <div class="help-step">
+          <span class="step-num">3</span>
+          <div>
+            <strong>Click Start (or press F9) — and End when done</strong>
+            <p>Watch live text scroll across the horizontal bar and settle into the read-only transcript below. Everything autosaves every few seconds. When finished, click <strong>End</strong> — your transcript stays safely on screen.</p>
+          </div>
+        </div>
+        <div class="help-step">
+          <span class="step-num">4</span>
+          <div>
+            <strong>Free Mode vs. Simultaneous Live Mic + System Mode</strong>
+            <p>Right out of the box, <strong>Built-in Browser Speech</strong> gives free live Microphone dictation. To transcribe <strong>System Audio live</strong> at the same time (exact match to <code>nova-3-medical · en-IN</code>), open <strong>Settings (gear icon)</strong>, select <strong>Deepgram Live</strong>, and paste your Deepgram API key. Even in Free Mode, System Audio is still safely saved in chunks so you can download or transcribe it later!</p>
+          </div>
+        </div>
+        <div class="help-step">
+          <span class="step-num">5</span>
+          <div>
+            <strong>Create Clinical Note &amp; Save to Your Computer</strong>
+            <p>Pick a template (SOAP, H&amp;P, Progress, Discharge, Referral), click <strong>Summarize to Note</strong> (or use quick macros like <code>+ Vitals</code>), edit the note if needed, then click <strong>TXT</strong>, <strong>DOCX</strong>, or <strong>PDF</strong> to save directly to your Downloads folder.</p>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <span class="footer-note">Tip: Press <strong>F9</strong> anytime to Start or End recording quickly.</span>
+        <button type="button" class="btn-primary btn-sm" data-close-modal="helpModal">Got It</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reusable Confirm / Info Modal -->
+  <div class="modal-backdrop hidden" id="confirmModal">
+    <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+      <div class="modal-header">
+        <h2 class="modal-title" id="confirmModalTitle">Please confirm</h2>
+        <button type="button" class="close-btn" id="confirmCloseBtn" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirmModalMessage" class="confirm-msg"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="chip-btn" id="confirmCancelBtn">Cancel</button>
+        <button type="button" class="btn-primary btn-sm" id="confirmOkBtn">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <!-- Dedicated Print View (hidden on screen, used for @media print / Unicode PDF) -->
+  <div id="printDocument" class="print-document" aria-hidden="true"></div>
+
+  <!-- Scripts (classic order, zero external CDN dependencies, works offline too) -->
+  <script src="js/db.js"></script>
+  <script src="js/textUtils.js"></script>
+  <script src="js/summarizer.js"></script>
+  <script src="js/exporters.js"></script>
+  <script src="js/audioEngine.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
