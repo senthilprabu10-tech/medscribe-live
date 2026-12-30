@@ -1,0 +1,57 @@
+================================================================
+  MEDSCRIBE LIVE — SIMPLE QUICK-START GUIDE (WINDOWS)
+================================================================
+
+HOW TO OPEN THE APP:
+1. Double-click "Start-MedScribe.bat"
+   (This opens a small dark helper window AND opens MedScribe Live
+    automatically in Chrome or Edge. No installation needed!)
+2. Keep the small dark window open while you work.
+   When finished for the day, close it.
+   (Tip: Using Start-MedScribe.bat helps Chrome/Edge remember your
+    microphone permission and keeps all saved patient sessions safe!)
+
+BASIC WORKFLOW (NO TECH SKILLS NEEDED):
+1. Click "+ New Patient" and type the Patient Name.
+   Each patient has a completely separate transcript and clinical note.
+2. Pick your Audio Source:
+   - Mic          = Only your voice (microphone)
+   - System       = Only PC sound (Zoom, Teams, telehealth call, video)
+   - Mic + System = Both at the same time with separate speaker labels!
+3. Click "Start" (or press F9 on your keyboard).
+   - If using System Audio or Mic + System:
+     Chrome/Edge will ask what to share.
+     Choose "Entire Screen" (or a browser tab), then CHECK THE BOX
+     "Also share system audio" at the bottom, and click Share.
+4. Speak normally!
+   - Watch words flow horizontally in the LIVE bar and fill the
+     uneditable transcript below.
+   - Everything autosaves automatically every 2 seconds.
+5. Click "End" when the consultation finishes.
+   - Your transcript stays preserved on screen and is saved locally.
+6. Generate & Save Clinical Note:
+   - Pick a Template (SOAP Note, H&P, Follow-Up, Discharge, Referral).
+   - Click "Summarize to Note" (works offline with NO API key!)
+   - Click quick macros (+ Vitals, + NKDA, + ROS Neg, etc.) or edit.
+   - Click TXT, DOCX, or PDF to download directly to your Downloads folder!
+
+FREE MODE vs. LIVE SYSTEM AUDIO MODE:
+- FREE (Works Immediately, No Key Needed):
+  Live Microphone dictation works right out of the box.
+  If you choose System Audio, it is STILL recorded safely in audio
+  chunks so you never lose the patient's voice (you can download the
+  audio or transcribe it later).
+- SIMULTANEOUS LIVE MIC + SYSTEM AUDIO (Exact match to nova-3-medical):
+  1. Go to https://console.deepgram.com and create a free account.
+  2. Click "API Keys" -> "Create a New API Key" and copy it.
+  3. In MedScribe Live, click the Settings gear icon (top right).
+  4. Select "Deepgram Live — nova-3-medical".
+  5. Paste your key, click "Test", then click "Save Settings".
+  Now both your Microphone and Windows System Audio transcribe LIVE
+  simultaneously with separate labels!
+
+SAVED SESSIONS:
+- Click "Sessions" (top bar) to view all previous patients, search by
+  patient name or date, open an old session, export, delete, or download
+  a full backup (.json) file!
+================================================================
