@@ -164,8 +164,13 @@
 
         <div class="source-segmented" role="group" aria-label="Audio input source">
           <button type="button" class="seg-btn active" data-source="mic" title="Capture microphone input only">Mic</button>
-          <button type="button" class="seg-btn" data-source="system" title="Capture Windows system audio (Zoom, Teams, YouTube, calls)">System</button>
+          <button type="button" class="seg-btn" data-source="system" title="Automatically detect & capture Windows system audio (Zoom, Teams, VSee, Chrome)">System</button>
           <button type="button" class="seg-btn" data-source="both" title="Capture both microphone and Windows system audio simultaneously">Mic + System</button>
+        </div>
+
+        <div class="sys-detect-chip hidden" id="sysDetectChip" title="Automatic Windows audio app detection (Zoom, Microsoft Teams, VSee, Google Chrome)">
+          <span class="detect-dot" id="sysDetectDot"></span>
+          <span id="sysDetectText">Auto: Zoom, Teams, VSee, Chrome</span>
         </div>
 
         <div class="autosave-chip" id="autosaveChip" title="Automatic local save status">
@@ -218,20 +223,6 @@
               <span>Clear</span>
             </button>
           </div>
-        </div>
-
-        <!-- Horizontal Auto-Scrolling Live Stream Bar -->
-        <div class="live-horizontal-bar" id="liveHorizontalBar" aria-label="Horizontal live transcript stream">
-          <div class="hbar-badge" id="hbarBadge">
-            <span class="hbar-dot"></span>
-            <span id="hbarLabel">LIVE</span>
-          </div>
-          <div class="hbar-scroller" id="hbarScroller" aria-readonly="true" tabindex="0">
-            <div class="hbar-track" id="hbarTrack">
-              <span class="hbar-placeholder">Live speech flows horizontally here as you speak — auto-scrolls automatically without moving the page…</span>
-            </div>
-          </div>
-          <button type="button" class="hbar-jump hidden" id="hbarJumpBtn" title="Jump back to latest spoken words">Latest →</button>
         </div>
 
         <!-- Sub-toolbar: view layout toggle & source legend -->
@@ -315,6 +306,7 @@
           <div class="card-controls">
             <label class="template-label" for="templateSelect">Template</label>
             <select id="templateSelect" class="template-select" aria-label="Clinical note template">
+              <option value="clinical_note">Clinical Note (9-Section)</option>
               <option value="soap" selected>SOAP Note</option>
               <option value="hp">H&amp;P Note</option>
               <option value="progress">Follow-Up / Progress</option>
@@ -533,6 +525,14 @@
               </select>
             </div>
           </div>
+
+          <div class="field-group">
+            <label for="systemCaptureModeSelect">System Audio Capture Mode</label>
+            <select id="systemCaptureModeSelect">
+              <option value="auto">Auto-detect Windows Audio (Zoom, Teams, VSee, Chrome — No popup)</option>
+              <option value="picker">Browser Screen / Tab Picker (Manual)</option>
+            </select>
+          </div>
         </div>
 
         <div class="setting-card">
@@ -652,8 +652,8 @@
           <span class="step-num">2</span>
           <div>
             <strong>Choose Audio Source: Mic, System, or Mic + System</strong>
-            <p><strong>Mic</strong> captures your voice. <strong>System</strong> captures sound playing on your Windows PC (Zoom, Teams, telehealth call, or video). <strong>Mic + System</strong> captures both simultaneously with separate labels.<br>
-            <em>Important tip for Windows System Audio:</em> When Chrome/Edge asks what to share, choose <strong>"Entire Screen"</strong> (or a tab) and turn ON the checkbox <strong>"Also share system audio"</strong> at the bottom, then click Share.</p>
+            <p><strong>Mic</strong> captures your voice. <strong>System</strong> automatically detects and captures sound from <strong>Zoom, Microsoft Teams, VSee, or Google Chrome</strong> when launched via <code>Start-MedScribe.bat</code> (no screen-share popup needed!). <strong>Mic + System</strong> captures both simultaneously with separate labels.<br>
+            <em>Manual fallback:</em> If you open MedScribe without <code>Start-MedScribe.bat</code>, Chrome/Edge will ask what to share — choose <strong>"Entire Screen"</strong> (or a tab) and check <strong>"Also share system audio"</strong>.</p>
           </div>
         </div>
         <div class="help-step">

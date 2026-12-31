@@ -16,6 +16,7 @@
     dgModel: 'nova-3-medical',
     language: 'en-IN',
     sourceMode: 'mic',          // 'mic' | 'system' | 'both'
+    systemCaptureMode: 'auto',  // 'auto' | 'picker'
     micDeviceId: '',
     micLabel: 'Microphone',
     sysLabel: 'System Audio',
@@ -44,7 +45,6 @@
     dirty: false,
     lastSavedAt: 0,
     activeChunksCount: 0,
-    hbarAutoScroll: true,
     mainAutoScroll: true,
     audioEngine: null,
     confirmResolver: null,
@@ -64,7 +64,6 @@
       'consentBanner', 'consentDesc', 'consentAcceptBtn',
       'newPatientBarBtn', 'patientNameInput', 'sessionDateText', 'autosaveChip', 'autosaveText',
       'workspace', 'wordCount', 'autoPunctuateChk', 'medicalTermsChk', 'formatTextBtn', 'clearTranscriptBtn',
-      'liveHorizontalBar', 'hbarBadge', 'hbarLabel', 'hbarScroller', 'hbarTrack', 'hbarJumpBtn',
       'legendMicLabel', 'legendSysLabel', 'openChunksBtn', 'chunksCountLabel', 'copyTranscriptBtn',
       'engineInlineNotice', 'engineInlineNoticeText', 'engineInlineNoticeBtn',
       'transcriptViewport', 'transcriptEmptyState', 'emptySourceHint', 'transcriptContent',
@@ -77,7 +76,8 @@
       'sessionSearchInput', 'drawerNewPatientBtn', 'sessionsList', 'backupAllBtn', 'restoreBackupInput',
       'vocabModal', 'vocabInput', 'vocabAddBtn', 'vocabChips', 'vocabResetBtn',
       'settingsModal', 'deepgramKeyGroup', 'deepgramKeyInput', 'toggleDgKeyBtn', 'testDgKeyBtn', 'dgTestStatus',
-      'dgModelSelect', 'micDeviceSelect', 'micLabelInput', 'sysLabelInput',
+      'dgModelSelect', 'micDeviceSelect', 'systemCaptureModeSelect', 'micLabelInput', 'sysLabelInput',
+      'sysDetectChip', 'sysDetectDot', 'sysDetectText',
       'autosaveIntervalSelect', 'chunkDurationSelect', 'recordAudioChunksChk', 'autoShowSystemTipChk',
       'summarizerModeSelect', 'aiKeyGroup', 'aiApiKeyInput', 'saveSettingsBtn',
       'chunksModal', 'chunksModalSubtitle', 'chunksList', 'deleteSessionChunksBtn',
@@ -251,7 +251,6 @@
     state.interim = { mic: '', system: '' };
     state.activeSession = createNewSessionObject();
     state.activeChunksCount = 0;
-    state.hbarAutoScroll = true;
     state.mainAutoScroll = true;
     await saveCurrentSessionNow(false);
     renderAll();
@@ -295,7 +294,6 @@
 
     state.interim = { mic: '', system: '' };
     state.activeSession = loaded;
-    state.hbarAutoScroll = true;
     state.mainAutoScroll = true;
     await db.setKV('activeSessionId', loaded.id);
     await refreshChunkCount();
@@ -390,6 +388,7 @@
         dgModel: state.settings.dgModel,
         language: state.settings.language,
         sourceMode,
+        systemCaptureMode: state.settings.systemCaptureMode || 'auto',
         micDeviceId: state.settings.micDeviceId,
         autoPunctuate: state.activeSession.autoPunctuate !== false,
         medicalTerms: state.activeSession.medicalTerms !== false,
@@ -412,11 +411,12 @@
       updateControlsUI();
       updateEngineHeaderAndNotice();
 
+      const appSuffix = result.detectedApp ? ` (${result.detectedApp})` : '';
       if (result.usedEngine === 'deepgram') {
-        const label = sourceMode === 'both' ? 'Mic + System Audio (Live)' : (sourceMode === 'system' ? 'System Audio (Live)' : 'Microphone (Live)');
+        const label = sourceMode === 'both' ? `Mic + System Audio${appSuffix} (Live)` : (sourceMode === 'system' ? `System Audio${appSuffix} (Live)` : 'Microphone (Live)');
         toast(`Recording started — ${label} via Deepgram ${state.settings.dgModel}.`, 'success');
       } else {
-        const label = sourceMode === 'system' ? 'System Audio (Chunk backup)' : (sourceMode === 'both' ? 'Mic (Live) + System (Chunk backup)' : 'Microphone (Live)');
+        const label = sourceMode === 'system' ? `System Audio${appSuffix} (Chunk backup)` : (sourceMode === 'both' ? `Mic (Live) + System${appSuffix} (Chunk backup)` : 'Microphone (Live)');
         toast(`Recording started — ${label}.`, 'success');
       }
     } catch (err) {
@@ -560,6 +560,43 @@
     document.querySelectorAll('.seg-btn').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.source === s.sourceMode);
     });
+
+    if (el.sysDetectChip) {
+      el.sysDetectChip.classList.toggle('hidden', !showSys);
+      if (showSys) refreshDetectedSystemApps();
+    }
+  }
+
+  async function refreshDetectedSystemApps() {
+    if (!el.sysDetectChip || !state.audioEngine) return;
+    const s = state.settings;
+    if (s.sourceMode !== 'system' && s.sourceMode !== 'both') return;
+    if (s.systemCaptureMode === 'picker') {
+      el.sysDetectChip.className = 'sys-detect-chip';
+      el.sysDetectText.textContent = 'Manual Browser Picker';
+      return;
+    }
+    const info = await state.audioEngine.detectSystemAudioApps();
+    if (!info || !info.ok || !info.wasapiAvailable) {
+      el.sysDetectChip.className = 'sys-detect-chip';
+      el.sysDetectText.textContent = 'Picker fallback (run Start-MedScribe.bat for auto)';
+      return;
+    }
+    const apps = Array.isArray(info.apps) ? info.apps : [];
+    const activeApps = apps.filter((a) => a.audioActive);
+    const targetNames = ['zoom', 'teams', 'vsee', 'chrome', 'edge'];
+    const detectedTargets = apps.filter((a) => targetNames.includes(a.id));
+
+    if (activeApps.length > 0) {
+      el.sysDetectChip.className = 'sys-detect-chip is-active';
+      el.sysDetectText.textContent = `Auto: ${activeApps.map((a) => a.label).slice(0, 2).join(', ')} (Audio Active)`;
+    } else if (detectedTargets.length > 0) {
+      el.sysDetectChip.className = 'sys-detect-chip is-ready';
+      el.sysDetectText.textContent = `Auto Ready: ${detectedTargets.map((a) => a.label).slice(0, 3).join(', ')}`;
+    } else {
+      el.sysDetectChip.className = 'sys-detect-chip is-ready';
+      el.sysDetectText.textContent = 'Auto Ready: Zoom, Teams, VSee, Chrome';
+    }
   }
 
   function updateControlsUI() {
@@ -570,26 +607,19 @@
     if (state.recording && !state.paused) {
       el.statusPill.classList.add('status-recording');
       el.statusText.textContent = 'Listening';
-      el.hbarBadge.classList.add('live-on');
-      el.hbarLabel.textContent = 'LIVE';
       el.footerChunkStatus.textContent = state.settings.recordAudioChunks ? 'Recording + chunking' : 'Recording live';
     } else if (state.recording && state.paused) {
       el.statusPill.classList.add('status-paused');
       el.statusText.textContent = 'Paused';
-      el.hbarBadge.classList.remove('live-on');
-      el.hbarLabel.textContent = 'PAUSED';
       el.footerChunkStatus.textContent = 'Paused';
     } else if (status === 'ended') {
       el.statusPill.classList.add('status-ended');
       el.statusText.textContent = 'Ended';
-      el.hbarBadge.classList.remove('live-on');
-      el.hbarLabel.textContent = 'SAVED';
       el.footerChunkStatus.textContent = 'Session ended & preserved';
     } else {
+      el.statusPill.className = 'status-pill';
       el.statusPill.classList.add('status-idle');
       el.statusText.textContent = 'Idle';
-      el.hbarBadge.classList.remove('live-on');
-      el.hbarLabel.textContent = 'LIVE';
       el.footerChunkStatus.textContent = 'No active recording';
     }
 
@@ -625,36 +655,6 @@
     return src === 'system' ? (state.settings.sysLabel || 'System Audio') : (state.settings.micLabel || 'Microphone');
   }
 
-  function renderHorizontalLiveBar(segments) {
-    const esc = textUtils.escapeHtml;
-    const hasInterim = Boolean(state.interim.mic || state.interim.system);
-    if (!segments.length && !hasInterim) {
-      el.hbarTrack.innerHTML = '<span class="hbar-placeholder">Live speech flows horizontally here as you speak — auto-scrolls automatically without moving the page…</span>';
-      return;
-    }
-
-    // Keep last 30 segments for snappy 60fps horizontal rendering
-    const recent = segments.slice(-30);
-    let html = '';
-    for (const seg of recent) {
-      const cls = seg.source === 'system' ? 'system' : 'mic';
-      const shortTag = seg.source === 'system' ? 'SYS' : 'MIC';
-      html += `<span class="hbar-seg"><span class="src-badge ${cls}">${shortTag}</span><span>${esc(seg.text)}</span></span>`;
-    }
-    if (state.interim.mic) {
-      html += `<span class="hbar-seg interim"><span class="src-badge mic">MIC</span><span>${esc(state.interim.mic)}</span></span>`;
-    }
-    if (state.interim.system) {
-      html += `<span class="hbar-seg interim"><span class="src-badge system">SYS</span><span>${esc(state.interim.system)}</span></span>`;
-    }
-    el.hbarTrack.innerHTML = html;
-
-    if (state.hbarAutoScroll) {
-      // Strictly scroll ONLY the horizontal bar element — never the window!
-      el.hbarScroller.scrollLeft = el.hbarScroller.scrollWidth;
-    }
-  }
-
   function renderTranscript() {
     const sess = state.activeSession;
     const segments = (sess && sess.segments) || [];
@@ -663,8 +663,6 @@
 
     const wc = textUtils.countWords(segments) + textUtils.countWords(state.interim.mic) + textUtils.countWords(state.interim.system);
     el.wordCount.textContent = `${wc} ${wc === 1 ? 'word' : 'words'}`;
-
-    renderHorizontalLiveBar(segments);
 
     document.querySelectorAll('.view-btn').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.view === view);
@@ -1014,6 +1012,9 @@
       el.micDeviceSelect.appendChild(opt);
     });
     el.micDeviceSelect.value = s.micDeviceId || '';
+    if (el.systemCaptureModeSelect) {
+      el.systemCaptureModeSelect.value = s.systemCaptureMode || 'auto';
+    }
 
     el.settingsModal.classList.remove('hidden');
   }
@@ -1028,7 +1029,12 @@
   async function saveSettingsFromModal() {
     const selEngine = document.querySelector('input[name="sttEngine"]:checked');
     const nextEngine = selEngine ? selEngine.value : 'browser';
-    const keyVal = (el.deepgramKeyInput.value || '').trim();
+    const keyVal = (el.deepgramKeyInput.value || '')
+      .trim()
+      .replace(/^['"]+|['"]+$/g, '')
+      .replace(/^(token|bearer)\s+/i, '')
+      .trim();
+    el.deepgramKeyInput.value = keyVal;
     if (nextEngine === 'deepgram' && !keyVal) {
       toast('Please paste a Deepgram API key, or keep Built-in Browser Speech selected.', 'warn');
       el.deepgramKeyInput.focus();
@@ -1040,6 +1046,7 @@
       engine: nextEngine,
       deepgramApiKey: keyVal,
       dgModel: el.dgModelSelect.value || 'nova-3-medical',
+      systemCaptureMode: (el.systemCaptureModeSelect && el.systemCaptureModeSelect.value) || 'auto',
       micDeviceId: el.micDeviceSelect.value || '',
       micLabel: (el.micLabelInput.value || '').trim() || 'Microphone',
       sysLabel: (el.sysLabelInput.value || '').trim() || 'System Audio',
@@ -1309,18 +1316,6 @@
       });
     });
 
-    // Smart auto-scroll detection — Horizontal Live Bar
-    el.hbarScroller.addEventListener('scroll', () => {
-      const distRight = el.hbarScroller.scrollWidth - el.hbarScroller.scrollLeft - el.hbarScroller.clientWidth;
-      state.hbarAutoScroll = distRight < 36;
-      el.hbarJumpBtn.classList.toggle('hidden', state.hbarAutoScroll || el.hbarScroller.scrollWidth <= el.hbarScroller.clientWidth + 10);
-    });
-    el.hbarJumpBtn.addEventListener('click', () => {
-      state.hbarAutoScroll = true;
-      el.hbarScroller.scrollLeft = el.hbarScroller.scrollWidth;
-      el.hbarJumpBtn.classList.add('hidden');
-    });
-
     // Smart auto-scroll detection — Main Transcript Viewport
     el.transcriptViewport.addEventListener('scroll', () => {
       const isHoriz = state.settings.transcriptView === 'horizontal';
@@ -1494,6 +1489,15 @@
     // Settings modal
     el.openSettingsBtn.addEventListener('click', openSettingsModal);
     document.querySelectorAll('input[name="sttEngine"]').forEach((r) => r.addEventListener('change', syncSettingsVisibility));
+    el.deepgramKeyInput.addEventListener('input', () => {
+      if ((el.deepgramKeyInput.value || '').trim()) {
+        const dgRadio = document.querySelector('input[name="sttEngine"][value="deepgram"]');
+        if (dgRadio && !dgRadio.checked) {
+          dgRadio.checked = true;
+          syncSettingsVisibility();
+        }
+      }
+    });
     el.summarizerModeSelect.addEventListener('change', syncSettingsVisibility);
     el.toggleDgKeyBtn.addEventListener('click', () => {
       const isPwd = el.deepgramKeyInput.type === 'password';
@@ -1505,9 +1509,20 @@
       el.dgTestStatus.textContent = 'Testing connection…';
       el.dgTestStatus.classList.remove('hidden');
       try {
-        await state.audioEngine.testDeepgramKey(el.deepgramKeyInput.value);
+        const cleaned = (el.deepgramKeyInput.value || '')
+          .trim()
+          .replace(/^['"]+|['"]+$/g, '')
+          .replace(/^(token|bearer)\s+/i, '')
+          .trim();
+        el.deepgramKeyInput.value = cleaned;
+        await state.audioEngine.testDeepgramKey(cleaned);
+        const dgRadio = document.querySelector('input[name="sttEngine"][value="deepgram"]');
+        if (dgRadio) {
+          dgRadio.checked = true;
+          syncSettingsVisibility();
+        }
         el.dgTestStatus.className = 'test-status ok';
-        el.dgTestStatus.textContent = 'Connection successful! Deepgram Live (Mic + System Audio) is ready.';
+        el.dgTestStatus.textContent = 'Connection successful! Deepgram Live (Mic + System Audio) is ready — click Save Settings.';
       } catch (err) {
         el.dgTestStatus.className = 'test-status err';
         el.dgTestStatus.textContent = err.message;
@@ -1686,6 +1701,11 @@
     bindEvents();
     renderAll();
     restartAutosaveLoop();
+    setInterval(() => {
+      if (state.settings.sourceMode === 'system' || state.settings.sourceMode === 'both') {
+        refreshDetectedSystemApps();
+      }
+    }, 3000);
   }
 
   document.addEventListener('DOMContentLoaded', init);
